@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <title>Sistema de Gestión - Hospital</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Poppins', 'Segoe UI', sans-serif; margin: 0; background-color: #f0f4f8; color: #333; display: flex; flex-direction: column; min-height: 100vh; }
+        header { background-color: #00684a; color: white; padding: 20px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h1 { margin: 0; font-size: 24px; }
+        header p { margin: 8px 0 0 0; font-size: 14px; opacity: 0.9; }
+        
+        /* CONTENEDOR MAESTRO EN DOS COLUMNAS */
+        .workspace {
+            display: flex;
+            flex-direction: column; /* Cascada en pantallas muy chicas */
+            max-width: 1500px;
+            width: 100%;
+            margin: 20px auto;
+            padding: 0 20px;
+            gap: 20px;
+            flex: 1;
+        }
+
+        /* COLUMNA IZQUIERDA: Formulario de Alta de Pacientes */
+        .form-container {
+            width: 100%;
+            max-width: 380px; /* Tamaño ideal para barra lateral */
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            border-top: 5px solid #00684a;
+            align-self: flex-start;
+        }
+
+        .form-container h2 {
+            font-size: 18px;
+            color: #00684a;
+            margin-top: 0;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 8px;
+        }
+
+        .form-group { margin-bottom: 14px; }
+        label { display: block; margin-bottom: 5px; font-weight: 600; color: #4a5568; font-size: 13px; }
+        input[type="text"], input[type="number"], input[type="date"] {
+            width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px;
+            font-family: inherit; font-size: 13px; background-color: #f8fafc; color: #333; transition: all 0.3s ease;
+        }
+        input:focus { outline: none; border-color: #00684a; background-color: #fff; box-shadow: 0 0 5px rgba(0, 104, 74, 0.2); }
+
+        .btn-submit {
+            background-color: #00684a; color: white; border: none; padding: 12px; width: 100%;
+            border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; transition: background 0.3s ease; margin-top: 10px;
+        }
+        .btn-submit:hover { background-color: #004d36; }
+        .btn-back { display: block; text-align: center; margin-top: 15px; color: #64748b; text-decoration: none; font-size: 13px; }
+        .btn-back:hover { color: #00684a; }
+
+        /* COLUMNA DERECHA: El Sistema de Pestañas y Base de Datos */
+        .database-container {
+            flex: 1;
+            width: 100%;
+        }
+
+        /* Sistema de Pestañas (Tabs) */
+        .tabs { display: flex; gap: 8px; margin-bottom: 15px; border-bottom: 3px solid #00684a; padding-bottom: 10px; flex-wrap: wrap; }
+        .tab-btn { background-color: #e2e8f0; border: none; padding: 10px 18px; font-size: 14px; font-weight: bold; cursor: pointer; border-radius: 6px 6px 0 0; transition: all 0.3s ease; color: #4a5568; }
+        .tab-btn:hover { background-color: #cbd5e1; }
+        .tab-btn.active { background-color: #00684a; color: white; }
+
+        /* Contenedor de Tablas */
+        .table-container { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); min-height: 400px; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; text-align: left; }
+        th { background-color: #0f172a; color: white; padding: 12px; font-weight: 600; text-transform: uppercase; font-size: 12px; letter-spacing: 0.5px; }
+        td { padding: 12px; border-bottom: 1px solid #e2e8f0; font-size: 13.5px; }
+        tr:hover { background-color: #f8fafc; }
+        
+        .loading { font-style: italic; color: #64748b; text-align: center; padding: 40px; font-size: 16px; }
+        .badge { background-color: #e2e8f0; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-family: monospace; }
+        .badge-success { background-color: #d1fae5; color: #065f46; font-weight: bold; }
+        .badge-pending { background-color: #fef3c7; color: #92400e; font-weight: bold; }
+        .badge-danger { background-color: #fee2e2; color: #991b1b; font-weight: bold; }
+
+        footer { background-color: #0f172a; color: #94a3b8; text-align: center; padding: 15px; font-size: 13px; margin-top: auto; }
+        footer p { margin: 4px 0; }
+
+        /* RESPONSIVO: Vista lado a lado en pantallas medianas/grandes */
+        @media (min-width: 850px) {
+            .workspace { flex-direction: row; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🏥 Panel General - Base de Datos "Hospital"</h1>
+        <p>Sincronización en tiempo real con clúster MongoDB</p>
+    </header>
+
+    <div class="workspace">
+        
+        <div class="form-container">
+            <h2>Alta de Pacientes</h2>
+            <form action="altas.html" method="POST">
+                <div class="form-group">
+                    <label>ID del Paciente:</label>
+                    <input type="number" name="id_paciente" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Nombre:</label>
+                    <input type="text" name="nombre" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Apellidos:</label>
+                    <input type="text" name="apellidos" placeholder="Ej: Perez" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Sexo:</label>
+                    <input type="text" name="sexo" placeholder="Ej: Femenino" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Edad:</label>
+                    <input type="number" name="edad" placeholder="Ej: 21" required>
+                </div>
+            
+                <div class="form-group">
+                    <label>Teléfono:</label>
+                    <input type="number" name="telefono" placeholder="Ej: 555 555" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Fecha de Nacimiento:</label>
+                    <input type="date" name="fecha_nac" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Dirección:</label>
+                    <input type="text" name="direccion" placeholder="Ej: Calle Azul, #2376" required>
+                </div>
+
+                <button type="submit" class="btn-submit">Dar de alta al Paciente</button>
+            </form>
+            <a href="index.html" class="btn-back">← Volver al Inicio</a>
+        </div>
+
+        <div class="database-container">
+            <div class="tabs">
+                <button class="tab-btn active" onclick="cambiarPestaña('pacientes', '/api/pacientes')">👥 Pacientes</button>
+                <button class="tab-btn" onclick="cambiarPestaña('doctores', '/api/doctores')">🥼 Personal Médico</button>
+                <button class="tab-btn" onclick="cambiarPestaña('inventario', '/api/inventario')">📦 Inventario</button>
+                <button class="tab-btn" onclick="cambiarPestaña('facturas', '/api/facturas')">🧾 Facturas</button>
+            </div>
+
+            <div class="table-container" id="contenido-tabla">
+                <div class="loading">Selecciona una pestaña para cargar los registros...</div>
+            </div>
+        </div>
+
+    </div>
+
+    <footer>
+        <p>Luna Arias Meredith Aranza - Programación</p>
+        <p>24308051280589 - 4-I</p>
+    </footer>
+
+    <script>
+        function generarTabla(datos, tipo) {
+            if (!datos || datos.length === 0) {
+                return '<div class="loading">No hay registros cargados en esta colección actualmente.</div>';
+            }
+
+            let html = '<table><thead><tr>';
+
+            if (tipo === 'pacientes') {
+                html += '<th>ID</th><th>Nombre</th><th>CURP / RFC</th><th>Dirección</th><th>Sangre</th><th>Alergias</th></tr></thead><tbody>';
+                datos.forEach(p => {
+                    html += `<tr>
+                        <td><span class="badge">${p._id || 'N/A'}</span></td>
+                        <td><strong>${p.nombre || ''}</strong></td>
+                        <td><small>CURP: ${p.curp || 'N/A'}<br>RFC: ${p.rfc || 'N/A'}</small></td>
+                        <td>${p.direccion || ''}</td>
+                        <td><span class="badge-success" style="padding:2px 6px; border-radius:4px;">${p.sangre || 'N/A'}</span></td>
+                        <td>${p.alergias && p.alergias.length > 0 ? p.alergias.join(', ') : 'Ninguna'}</td>
+                    </tr>`;
+                });
+            } 
+            else if (tipo === 'doctores') {
+                html += '<th>ID</th><th>Nombre</th><th>Rol</th><th>Especialidad</th><th>Cédula</th><th>Dirección</th></tr></thead><tbody>';
+                datos.forEach(d => {
+                    html += `<tr>
+                        <td><span class="badge">${d._id || 'N/A'}</span></td>
+                        <td><strong>${d.nombre || ''}</strong></td>
+                        <td>${d.rol || 'Médico'}</td>
+                        <td>${d.especialidad || '<em style="color:#aaa">No registrada</em>'}</td>
+                        <td>${d.cedula || 'N/A'}</td>
+                        <td>${d.direccion || 'N/A'}</td>
+                    </tr>`;
+                });
+            } 
+            else if (tipo === 'inventario') {
+                html += '<th>ID</th><th>Artículo</th><th>Categoría</th><th>Stock Disponible</th><th>Caducidad</th><th>Precio Unitario</th></tr></thead><tbody>';
+                datos.forEach(i => {
+                    html += `<tr>
+                        <td><span class="badge">${i._id || 'N/A'}</span></td>
+                        <td><strong>${i.nombre || ''}</strong></td>
+                        <td>${i.cat || ''}</td>
+                        <td style="font-weight:bold; color:${i.stock < 100 ? '#b91c1c':'#1e293b'}">${i.stock || 0} u.</td>
+                        <td>${i.cad || 'N/A'}</td>
+                        <td>$${i.precio || 0}</td>
+                    </tr>`;
+                });
+            } 
+            else if (tipo === 'facturas') {
+                html += '<th>Folio</th><th>ID Paciente</th><th>RFC Cliente</th><th>Concepto Médico</th><th>Total</th><th>Estado de Pago</th></tr></thead><tbody>';
+                datos.forEach(f => {
+                    let estadoClass = 'badge';
+                    if(f.estado === 'Pagado') estadoClass = 'badge-success';
+                    if(f.estado === 'Pendiente') estadoClass = 'badge-pending';
+                    if(f.estado === 'Cancelado') estadoClass = 'badge-danger';
+
+                    html += `<tr>
+                        <td><span class="badge">${f._id || 'N/A'}</span></td>
+                        <td><span class="badge">${f.paciente_id || 'N/A'}</span></td>
+                        <td>${f.Rfc || f.rfc || 'N/A'}</td>
+                        <td>${f.Concepto || f.concepto || 'N/A'}</td>
+                        <td style="font-weight:bold;">$${f.Total || f.total || 0}</td>
+                        <td><span class="${estadoClass}">${f.estado || 'Desconocido'}</span></td>
+                    </tr>`;
+                });
+            }
+
+            html += '</tbody></table>';
+            return html;
+        }
+
+        async function cambiarPestaña(tipoColeccion, urlApi) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            if(window.event && window.event.target) {
+                window.event.target.classList.add('active');
+            } else {
+                const botonInicial = Array.from(document.querySelectorAll('.tab-btn')).find(b => b.innerText.includes('Pacientes'));
+                if(botonInicial) botonInicial.classList.add('active');
+            }
+
+            const contenedor = document.getElementById('contenido-tabla');
+            contenedor.innerHTML = '<div class="loading">Consultando registros directamente en MongoDB...</div>';
+
+            try {
+                const respuesta = await fetch(urlApi);
+                const datos = await respuesta.json();
+                contenedor.innerHTML = generarTabla(datos, tipoColeccion);
+            } catch (error) {
+                console.error("Error al obtener datos:", error);
+                contenedor.innerHTML = '<div class="loading" style="color:#b91c1c;">⚠️ Error crítico al intentar comunicarse con el servidor Backend.</div>';
+            }
+        }
+
+        window.onload = () => {
+            cambiarPestaña('pacientes', '/api/pacientes');
+        };
+    </script>
+</body>
+</html>
